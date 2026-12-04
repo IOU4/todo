@@ -83,7 +83,10 @@ func New(store Repository, logger *log.Logger, options ...Option) (*App, error) 
 	// A new URL whenever embedded assets change prevents stale browser/CDN files
 	// from being mixed with a newly deployed page.
 	hash := sha256.New()
-	for _, name := range []string{"style.css", "app.js", "sw.js", "manifest.webmanifest", "app-icon.svg"} {
+	for _, name := range []string{
+		"style.css", "app.js", "sw.js", "manifest.webmanifest", "app-icon.svg",
+		"Iosevka-Regular.woff2", "Iosevka-SemiBold.woff2", "Iosevka-Bold.woff2",
+	} {
 		content, err := fs.ReadFile(staticFS, name)
 		if err != nil {
 			return nil, fmt.Errorf("read embedded asset %s: %w", name, err)

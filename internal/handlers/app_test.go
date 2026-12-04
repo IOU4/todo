@@ -458,6 +458,27 @@ func TestVersionedAssetsBypassStaleDeploymentCaches(t *testing.T) {
 	}
 }
 
+func TestVersionedWebFonts(t *testing.T) {
+	handler, _ := newTestHandler(t, newMemoryStore())
+	page := perform(handler, httptest.NewRequest(http.MethodGet, "http://lists.test/lists/todo", nil))
+	cssPath := regexp.MustCompile(`/static/[0-9a-f]{16}/style\.css`).FindString(page.Body.String())
+	if cssPath == "" {
+		t.Fatal("page did not link to versioned CSS")
+	}
+	cssURL := "http://lists.test" + cssPath
+	css := perform(handler, httptest.NewRequest(http.MethodGet, cssURL, nil))
+	for _, name := range []string{"Iosevka-Regular.woff2", "Iosevka-SemiBold.woff2", "Iosevka-Bold.woff2"} {
+		if !strings.Contains(css.Body.String(), `url("`+name+`")`) {
+			t.Errorf("CSS does not reference %s", name)
+		}
+		fontURL := strings.TrimSuffix(cssURL, "style.css") + name
+		font := perform(handler, httptest.NewRequest(http.MethodGet, fontURL, nil))
+		if font.Code != http.StatusOK || font.Header().Get("Content-Type") != "font/woff2" || !strings.HasPrefix(font.Body.String(), "wOF2") {
+			t.Errorf("invalid web font %s: status=%d type=%q", name, font.Code, font.Header().Get("Content-Type"))
+		}
+	}
+}
+
 func TestNativeFormsAndLinksDoNotUseHTMX(t *testing.T) {
 	store := newMemoryStore()
 	handler, _ := newTestHandler(t, store)
